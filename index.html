@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCANE BAND</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101014;color:#fff;font-family:Arial,sans-serif}
+header{padding:25px 7%;background:#19151f;border-bottom:1px solid #49304f}
+.logo{font-size:27px;font-weight:900;letter-spacing:4px;color:#d6a0ff}
+header p{color:#aaa;margin-bottom:0}
+main{max-width:1000px;margin:auto;padding:30px 18px}
+.hero{padding:35px 25px;background:linear-gradient(120deg,#27132e,#171522);border-radius:16px;margin-bottom:25px}
+.hero h1{font-size:32px;margin:0 0 10px}
+.hero p{color:#c4b9ca}
+button{background:#a855f7;color:white;border:0;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:bold}
+button:hover{opacity:.85}
+.secondary{background:#34303a}
+input,textarea,select{width:100%;padding:13px;margin:7px 0 15px;background:#201f27;color:white;border:1px solid #51465b;border-radius:8px;font:inherit}
+textarea{min-height:150px;resize:vertical}
+label{font-size:14px;color:#d5c4df}
+.panel{background:#19181f;border:1px solid #37303e;padding:22px;border-radius:13px;margin-bottom:22px}
+.song{background:#211e28;border:1px solid #403649;padding:18px;border-radius:10px;margin:12px 0}
+.song h3{margin:0 0 8px}
+.meta{color:#c69be7;font-size:14px}
+.lyrics{white-space:pre-wrap;color:#ddd;line-height:1.7;margin-top:15px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+small{color:#999}
+footer{text-align:center;color:#777;padding:30px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">ARCANE BAND</div>
+<p>Our music. Our songs. Our stage.</p>
+</header>
+<main>
+<section class="hero">
+<h1>Welcome to Arcane Band</h1>
+<p>Your shared songbook and setlist workspace.</p>
+<button onclick="document.getElementById('editor').scrollIntoView({behavior:'smooth'})">＋ Add a song</button>
+</section>
+
+<section class="panel" id="editor">
+<h2 id="formTitle">Add a new song</h2>
+<label>Song title</label>
+<input id="songTitle" placeholder="Enter song name">
+<label>Singer's name</label>
+<input id="singer" placeholder="Enter singer name">
+<label>Musical key</label>
+<select id="songKey">
+<option value="">Choose key</option>
+<option>C</option><option>C#</option><option>D</option>
+<option>Eb</option><option>E</option><option>F</option>
+<option>F#</option><option>G</option><option>Ab</option>
+<option>A</option><option>Bb</option><option>B</option>
+</select>
+<label>Chords</label>
+<textarea id="chords" placeholder="Enter chords and song sections..."></textarea>
+<label>Lyrics</label>
+<textarea id="lyrics" placeholder="Enter lyrics here..."></textarea>
+<label>Additional notes</label>
+<input id="notes" placeholder="Intro, tempo, ending, etc.">
+<button onclick="saveSong()">Save song</button>
+<button class="secondary" onclick="clearForm()">Clear</button>
+</section>
+
+<section class="panel">
+<h2>Our Song Library</h2>
+<input id="search" placeholder="Search songs or singers..." oninput="renderSongs()">
+<div id="songList">
+<p>No songs added yet. Start building your setlist!</p>
+</div>
+</section>
+</main>
+<footer>© ARCANE BAND · Music brings us together.</footer>
+
+<script>
+let songs=[];
+let editing=-1;
+
+function saveSong(){
+ const title=document.getElementById('songTitle').value.trim();
+ const singer=document.getElementById('singer').value.trim();
+ if(!title||!singer){alert('Please enter the song title and singer name.');return}
+ const song={
+ title,singer,
+ key:document.getElementById('songKey').value,
+ chords:document.getElementById('chords').value,
+ lyrics:document.getElementById('lyrics').value,
+ notes:document.getElementById('notes').value
+ };
+ if(editing>=0)songs[editing]=song;
+ else songs.push(song);
+ editing=-1;
+ clearForm();
+ renderSongs();
+}
+
+function renderSongs(){
+ const q=document.getElementById('search').value.toLowerCase();
+ const list=document.getElementById('songList');
+ const filtered=songs.map((s,i)=>({...s,index:i}))
+ .filter(s=>(s.title+' '+s.singer).toLowerCase().includes(q));
+ if(!filtered.length){
+ list.innerHTML='<p>No matching songs yet.</p>';return;
+ }
+ list.innerHTML=filtered.map(s=>`
+ <article class="song">
+ <h3>${escapeHTML(s.title)}</h3>
+ <div class="meta">Singer: ${escapeHTML(s.singer)} · Key: ${escapeHTML(s.key||'Not set')}</div>
+ <div class="lyrics"><b>Chords</b>\n${escapeHTML(s.chords)}\n\n<b>Lyrics</b>\n${escapeHTML(s.lyrics)}\n\n<b>Notes</b>\n${escapeHTML(s.notes)}</div>
+ <div class="actions">
+ <button onclick="editSong(${s.index})">Edit</button>
+ <button class="secondary" onclick="deleteSong(${s.index})">Delete</button>
+ </div>
+ </article>`).join('');
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ })[c]);
+}
+
+function editSong(i){
+ const s=songs[i];editing=i;
+ document.getElementById('songTitle').value=s.title;
+ document.getElementById('singer').value=s.singer;
+ document.getElementById('songKey').value=s.key;
+ document.getElementById('chords').value=s.chords;
+ document.getElementById('lyrics').value=s.lyrics;
+ document.getElementById('notes').value=s.notes;
+ document.getElementById('formTitle').textContent='Edit song';
+ document.getElementById('editor').scrollIntoView({behavior:'smooth'});
+}
+
+function deleteSong(i){
+ if(confirm('Delete this song?')){
+ songs.splice(i,1);renderSongs();
+ }
+}
+
+function clearForm(){
+ ['songTitle','singer','chords','lyrics','notes'].forEach(id=>document.getElementById(id).value='');
+ document.getElementById('songKey').value='';
+ document.getElementById('formTitle').textContent='Add a new song';
+ editing=-1;
+}
+</script>
+</body>
+</html>
